@@ -2,6 +2,7 @@ const { supabase } = require('../../lib/supabase');
 const { createPayment } = require('../../lib/mobilepay');
 const { requestBaseUrl } = require('../../lib/http');
 const { sendGroupConfirmationEmail } = require('../../lib/registrationEmail');
+const cartHold = require('../../lib/handlers/cartHold');
 
 const ERROR_MESSAGES = {
   class_not_found: { status: 404, message: 'Class not found' },
@@ -17,6 +18,9 @@ module.exports = async function handler(req, res) {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed' });
   }
+
+  // Reserve / release a seat while the visitor is still filling in the form.
+  if (req.body?.action === 'hold' || req.body?.action === 'release') return cartHold(req, res);
 
   const { owner_name, email, phone } = req.body || {};
   const dogNames = req.body?.dog_names && typeof req.body.dog_names === 'object' ? req.body.dog_names : {};
@@ -50,7 +54,9 @@ module.exports = async function handler(req, res) {
 
   // Atomic, race-safe capacity check + insert for ALL classes at once.
   // If any class is full/closed, nothing at all is reserved.
-  const { data: regs, error: rpcError } = await supabase.rpc('create_registration_group', {
+  // The visitor's own reserved seats (cart holds) are used up by this registration.
+  const cartToken = UUID_RE.test(String(req.body?.cart_token || '')) ? req.body.cart_token : null;
+  const rpcArgs = {
     p_class_ids: classIds,
     p_owner_name: owner_name,
     p_dog_name: dog_name || null,
@@ -58,7 +64,12 @@ module.exports = async function handler(req, res) {
     p_phone: phone,
     p_payment_method: payment_method,
     p_newsletter_opt_in: newsletter_opt_in,
-  });
+  };
+  let { data: regs, error: rpcError } = await supabase.rpc('create_registration_group', cartToken ? { ...rpcArgs, p_token: cartToken } : rpcArgs);
+  // Safety net if the code is live before migration 16 has been run.
+  if (rpcError && cartToken && /schema cache|could not find the function/i.test(rpcError.message || '')) {
+    ({ data: regs, error: rpcError } = await supabase.rpc('create_registration_group', rpcArgs));
+  }
 
   if (rpcError || !regs || !regs.length) {
     const message = rpcError?.message || '';

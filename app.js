@@ -42,15 +42,83 @@ function translateApiError(message) {
 let lastClasses = [];
 const selectedIds = new Set(); // classes the visitor has ticked for one combined registration
 
+// ---- Reserved seats ("cart holds") ----
+// Picking a class reserves a seat for a few minutes (server side), so nobody
+// loses it while filling in their details. The token identifies this browser.
+let memoryToken = null;
+function newUuid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = Math.random() * 16 | 0;
+    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+function getCartToken() {
+  try {
+    let tok = sessionStorage.getItem('cartToken');
+    if (!tok) { tok = newUuid(); sessionStorage.setItem('cartToken', tok); }
+    return tok;
+  } catch (e) {
+    if (!memoryToken) memoryToken = newUuid();
+    return memoryToken;
+  }
+}
+const holdExpiry = new Map();   // class id -> local time (ms) when the reserved seat runs out
+const holdPending = new Set();  // class ids where a reserve request is in flight
+
+function postHold(action, classId) {
+  return fetch(`${API}/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, cart_token: getCartToken(), class_id: classId }),
+    keepalive: true,
+  });
+}
+function releaseHold(classId) {
+  holdExpiry.delete(classId);
+  postHold('release', classId).catch(() => {});
+}
+
+function showToast(message) {
+  let el = document.getElementById('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.className = 'toast';
+    el.setAttribute('role', 'status');
+    document.body.appendChild(el);
+  }
+  el.textContent = message;
+  el.hidden = false;
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => { el.hidden = true; }, 6000);
+}
+
+function formatCountdown(ms) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
 async function loadClasses(silent = false) {
   const listEl = document.getElementById('classList');
   if (!silent) {
     listEl.innerHTML = `<p style="color: var(--bone-dim)">${t('loading_classes')}</p>`;
   }
   try {
-    const res = await fetch(`${API}/classes`, { cache: 'no-store' });
+    const res = await fetch(`${API}/classes`, { cache: 'no-store', headers: { 'X-Cart-Token': getCartToken() } });
     const classes = await res.json();
     lastClasses = classes;
+
+    // The server knows which seats are reserved for this browser (also after a reload).
+    classes.forEach((c) => {
+      if (c.held_by_me && !holdPending.has(c.id)) {
+        selectedIds.add(c.id);
+        holdExpiry.set(c.id, Date.now() + (c.hold_seconds_left || 0) * 1000);
+      } else if (holdExpiry.has(c.id) && !c.held_by_me && !holdPending.has(c.id)) {
+        holdExpiry.delete(c.id); // the reservation ended on the server
+        selectedIds.delete(c.id);
+      }
+    });
 
     if (!classes.length) {
       listEl.innerHTML = `<div class="empty-state">${t('no_classes')}</div>`;
@@ -76,14 +144,41 @@ function renderClassList() {
   // Drop selections that are no longer bookable (filled up, closed, ...).
   [...selectedIds].forEach((id) => {
     const c = lastClasses.find((x) => x.id === id);
-    if (!c || !isBookable(c)) selectedIds.delete(id);
+    if (!c || !isBookable(c)) { selectedIds.delete(id); if (holdExpiry.has(id)) releaseHold(id); }
   });
   listEl.innerHTML = lastClasses.map(renderCard).join('');
   listEl.querySelectorAll('[data-toggle]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const id = btn.dataset.toggle;
-      if (selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
-      renderClassList();
+      if (selectedIds.has(id)) {            // un-pick: give the seat back
+        selectedIds.delete(id);
+        releaseHold(id);
+        renderClassList();
+        return;
+      }
+      if (holdPending.has(id)) return;
+      holdPending.add(id);
+      btn.disabled = true;
+      try {
+        const res = await postHold('hold', id);
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          selectedIds.add(id);
+          holdExpiry.set(id, Date.now() + (data.seconds_left || 300) * 1000);
+        } else if (data.code === 'too_many_holds') {
+          showToast(t('err_too_many_holds', { n: data.max_holds || 3 }));
+        } else if (res.status === 409 || res.status === 404) {
+          showToast(t('err_hold_full'));
+          loadClasses(true);
+        } else {
+          selectedIds.add(id);              // reservation unavailable: carry on without it
+        }
+      } catch (e) {
+        selectedIds.add(id);
+      } finally {
+        holdPending.delete(id);
+        renderClassList();
+      }
     });
   });
   updateSelectionBar();
@@ -108,13 +203,16 @@ function updateSelectionBar() {
   bar.hidden = false;
   bar.innerHTML = `
     <span class="selection-summary">${t('selection_summary', { n: chosen.length, total: dkkFormat(total) })}</span>
+    <span class="selection-countdown" id="holdCountdown"></span>
     <button type="button" class="btn-link" id="clearSelectionBtn">${t('selection_clear_btn')}</button>
     <button type="button" class="btn btn-primary" id="continueBtn">${t('selection_continue_btn')}</button>
   `;
   document.getElementById('clearSelectionBtn').addEventListener('click', () => {
+    [...selectedIds].forEach((id) => { if (holdExpiry.has(id)) releaseHold(id); });
     selectedIds.clear();
     renderClassList();
   });
+  tickHolds();
   document.getElementById('continueBtn').addEventListener('click', () => {
     openRegisterModal(chosen.map((c) => c.id), lastClasses);
   });
@@ -229,6 +327,7 @@ function openRegisterModal(classIds, classes) {
 
   const root = document.getElementById('modalRoot');
   document.body.classList.add('modal-open'); // hides the bottom selection bar behind the form
+  holdsLostWhileOpen = false;
 
   if (conflict) {
     root.innerHTML = `
@@ -257,6 +356,7 @@ function openRegisterModal(classIds, classes) {
     <div class="modal-backdrop" id="backdrop">
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         ${headHtml}
+        <p class="hold-note" id="modalCountdown" hidden></p>
 
         <form id="regForm">
           <div class="field">
@@ -320,6 +420,7 @@ function openRegisterModal(classIds, classes) {
     </div>
   `;
 
+  tickHolds();
   document.getElementById('cancelBtn').addEventListener('click', closeModal);
   document.getElementById('backdrop').addEventListener('click', (e) => {
     if (e.target.id === 'backdrop') closeModal();
@@ -372,6 +473,7 @@ function openRegisterModal(classIds, classes) {
       phone: formData.get('phone'),
       payment_method: paymentMethod,
       newsletter_opt_in: formData.get('newsletter_opt_in') === 'on',
+      cart_token: getCartToken(),
     };
 
     try {
@@ -410,6 +512,44 @@ window.addEventListener('langchange', () => {
   closeModal();
   renderClassList();
 });
+
+// Counts down the reserved seats once a second and tells the visitor if one runs out.
+let holdsLostWhileOpen = false;
+function tickHolds() {
+  const now = Date.now();
+  const modalOpen = document.body.classList.contains('modal-open');
+  let soonest = null;
+  const expired = [];
+  selectedIds.forEach((id) => {
+    const at = holdExpiry.get(id);
+    if (at == null) return;
+    if (at <= now) expired.push(id);
+    else if (soonest == null || at < soonest) soonest = at;
+  });
+
+  if (expired.length) {
+    if (modalOpen) {
+      holdsLostWhileOpen = true;           // keep the form; they can still try to register
+      expired.forEach((id) => holdExpiry.delete(id));
+    } else {
+      expired.forEach((id) => { selectedIds.delete(id); holdExpiry.delete(id); });
+      showToast(t('hold_expired'));
+      renderClassList();
+      loadClasses(true);
+      return;
+    }
+  }
+
+  const bar = document.getElementById('holdCountdown');
+  if (bar) bar.textContent = soonest ? t('hold_countdown', { time: formatCountdown(soonest - now) }) : '';
+  const note = document.getElementById('modalCountdown');
+  if (note) {
+    if (soonest) { note.hidden = false; note.className = 'hold-note'; note.textContent = t('hold_modal_note', { time: formatCountdown(soonest - now) }); }
+    else if (holdsLostWhileOpen) { note.hidden = false; note.className = 'hold-note expired'; note.textContent = t('hold_expired_modal'); }
+    else note.hidden = true;
+  }
+}
+setInterval(tickHolds, 1000);
 
 loadClasses();
 

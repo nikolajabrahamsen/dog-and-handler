@@ -17,6 +17,7 @@
     loadFailed: L('Kunne ikke indlæse teksterne.', 'Could not load the texts.'),
     termsWarn: L('Handelsbetingelserne er juridiske. Når du gemmer en ændring her, opdateres datoen "Sidst opdateret" på siden automatisk. Skriv et tomt felt for at gendanne standardteksten. Tomme linjer laver nyt afsnit.', 'The terms are legal text. When you save a change here, the "Last updated" date on the page is updated automatically. Clear a field to restore the default text. Blank lines make a new paragraph.'),
     emailNote: L('Mailene sendes kun på dansk. Teksten sættes ind nederst i bekræftelsesmailen, lige over kvitteringsoplysningerne.', 'Emails are only sent in Danish. The text is placed at the bottom of the confirmation email, just above the receipt details.'),
+    contactNote: L('Når du har skrevet et Messenger-link, vises det nederst på siden i stedet for e-mail og telefon. Står feltet tomt, vises e-mail og telefon som før. Linket skal starte med https://.', 'Once you enter a Messenger link, it is shown at the bottom of the page instead of email and phone. If the field is empty, email and phone are shown as before. The link must start with https://.'),
     sellerNote: L('Punkt 1 (Sælger) kan ikke rettes her, fordi det kommer fra firmaoplysningerne.', 'Section 1 (Seller) cannot be edited here because it comes from the company details.'),
   };
   const lang = () => (typeof getLang === 'function' && getLang() === 'en') ? 'en' : 'da';
@@ -38,6 +39,10 @@
       { key: 'inapp_text', label: L('Forklaring', 'Explanation'), multi: true },
       { key: 'inapp_ios', label: L('Vejledning til iPhone', 'Instructions for iPhone'), multi: true },
       { key: 'inapp_android', label: L('Vejledning til Android', 'Instructions for Android'), multi: true },
+    ] },
+    { id: 'contact', title: L('Kontakt nederst på siden', 'Contact at the bottom of the page'), note: 'contactNote', fields: [
+      { key: 'messenger_url', label: L('Link til jeres Messenger, fx https://m.me/jeressidenavn', 'Link to your Messenger, e.g. https://m.me/yourpagename'), langs: ['da'], def: { da: '' } },
+      { key: 'footer_messenger_text', label: L('Teksten på linket', 'Text of the link') },
     ] },
     { id: 'terms', title: L('Handelsbetingelser', 'Terms and conditions'), warn: 'termsWarn', note: 'sellerNote', fields: [] },
     { id: 'email', title: L('Bekræftelsesmail', 'Confirmation email'), note: 'emailNote', daOnly: true, fields: [
@@ -116,7 +121,7 @@
 
     host.innerHTML = GROUPS.map((g) => {
       const fields = g.id === 'terms' ? termsFields() : g.fields;
-      const langs = g.daOnly ? ['da'] : ['da', 'en'];
+      const groupLangs = g.daOnly ? ['da'] : ['da', 'en'];
       return `<details class="txt-group" data-group="${g.id}"${open.has(g.id) ? ' open' : ''}>
         <summary>${esc(g.title[lang()])}</summary>
         ${g.warn ? `<p class="txt-warn">${esc(u(g.warn))}</p>` : ''}
@@ -124,8 +129,8 @@
         ${fields.map((f) => `
           <div class="txt-field">
             <div class="txt-label">${esc(f.label[lang()])}</div>
-            <div class="txt-cols${langs.length === 1 ? ' one' : ''}">
-              ${langs.map((lg) => {
+            <div class="txt-cols${(f.langs || groupLangs).length === 1 ? ' one' : ''}">
+              ${(f.langs || groupLangs).map((lg) => {
                 const id = typed[lg + '|' + f.key];
                 const val = id != null ? id : effective(lg, f.key);
                 const rows = f.tall ? Math.min(14, Math.max(4, Math.ceil(val.length / 55) + 1)) : (f.multi ? 3 : 1);

@@ -1,6 +1,6 @@
 const { supabase } = require('../lib/supabase');
 const { requireAdmin } = require('../lib/http');
-const { EMAIL_KEYS, MAX_LENGTH, isAllowed } = require('../lib/siteTextKeys');
+const { EMAIL_KEYS, MAX_LENGTH, isAllowed, isValidValue } = require('../lib/siteTextKeys');
 const { clearEmailTextCache } = require('../lib/siteTexts');
 
 // GET  /api/texts  -> the edited texts (public; the email texts only for admins)
@@ -44,8 +44,9 @@ module.exports = async function handler(req, res) {
       const value = typeof it?.value === 'string' ? it.value.replace(/\r\n/g, '\n') : '';
       if (!isAllowed(key, lang)) return res.status(400).json({ error: `Not editable: ${key}/${lang}` });
       if (value.length > MAX_LENGTH) return res.status(400).json({ error: 'Text is too long' });
+      if (value.trim() !== '' && !isValidValue(key, value)) return res.status(400).json({ error: 'The link must start with https://', code: 'invalid_link' });
       if (value.trim() === '') deletes.push({ key, lang });
-      else upserts.push({ key, lang, value, updated_at: new Date().toISOString() });
+      else upserts.push({ key, lang, value: key === 'messenger_url' ? value.trim() : value, updated_at: new Date().toISOString() });
     }
 
     if (upserts.length) {

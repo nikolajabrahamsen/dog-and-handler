@@ -449,3 +449,10 @@ a { color: inherit; }
 .inapp-notice .btn-primary { background: var(--ink); color: var(--bone); border-color: var(--ink); }
 
 body.modal-open .selection-bar { display: none; }
+
+/* ---- Reserved-seat countdown and messages ---- */
+.selection-countdown { color: var(--brass-bright); font-weight: 600; font-variant-numeric: tabular-nums; }
+.hold-note { background: rgba(200,155,60,0.18); border: 1px solid var(--brass); border-radius: 8px; padding: 8px 12px; font-size: 14px; margin: 0 0 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hold-note.expired { background: rgba(181,83,60,0.15); border-color: var(--clay); }
+.toast { position: fixed; left: 16px; right: 16px; bottom: calc(88px + env(safe-area-inset-bottom)); max-width: 460px; margin: 0 auto; z-index: 80; background: var(--ink); color: var(--bone); border: 1px solid var(--brass); border-radius: 12px; padding: 12px 16px; font-size: 14px; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+.toast[hidden] { display: none; }

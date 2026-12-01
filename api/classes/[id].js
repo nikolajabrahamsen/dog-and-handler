@@ -7,12 +7,14 @@ function withComputed(row) {
   const reservedCount = Math.max(0, row.held_count - row.confirmed_count);
   const expired = !!row.ends_at && new Date(row.ends_at) < new Date();
   const notYetReleased = !!row.release_at && new Date(row.release_at) > new Date();
+  const isPast = new Date(row.ends_at || row.starts_at) < new Date();
   return {
     ...row,
     spots_left: spotsLeft,
     reserved_count: reservedCount,
     registration_open: !!row.is_open && spotsLeft > 0 && !expired && !notYetReleased,
     is_expired: expired,
+    is_past: isPast,
     not_yet_released: notYetReleased,
   };
 }
@@ -44,6 +46,13 @@ module.exports = async function handler(req, res) {
     }
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({ error: 'No fields to update' });
+    }
+
+    // A class that is over must not be edited (that is how last month's
+    // participants ended up on a new date). Copy it instead.
+    const { data: existing } = await supabase.from('classes').select('starts_at,ends_at').eq('id', id).single();
+    if (existing && new Date(existing.ends_at || existing.starts_at) < new Date()) {
+      return res.status(409).json({ error: 'This class is over and cannot be edited. Use Copy to make a new class.', code: 'class_over' });
     }
 
     const { error: updateError } = await supabase.from('classes').update(updates).eq('id', id);

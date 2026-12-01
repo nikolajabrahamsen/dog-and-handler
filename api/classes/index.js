@@ -2,18 +2,22 @@ const { supabase } = require('../../lib/supabase');
 const { requireAdmin } = require('../../lib/http');
 
 const MAX_OLD_CLASSES_SHOWN = 10;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function withComputed(row) {
   const spotsLeft = Math.max(0, row.max_participants - row.held_count);
   const reservedCount = Math.max(0, row.held_count - row.confirmed_count);
   const expired = !!row.ends_at && new Date(row.ends_at) < new Date();
   const notYetReleased = !!row.release_at && new Date(row.release_at) > new Date();
+  // "Over": the end date has passed (or, without an end date, the start has).
+  const isPast = new Date(row.ends_at || row.starts_at) < new Date();
   return {
     ...row,
     spots_left: spotsLeft,
     reserved_count: reservedCount,
     registration_open: !!row.is_open && spotsLeft > 0 && !expired && !notYetReleased,
     is_expired: expired,
+    is_past: isPast,
     not_yet_released: notYetReleased,
   };
 }
@@ -32,6 +36,24 @@ module.exports = async function handler(req, res) {
     const admin = await requireAdmin(req);
 
     if (!admin) {
+      // This visitor's own reserved seats: they don't count against them.
+      const token = String(req.headers['x-cart-token'] || '');
+      if (UUID_RE.test(token)) {
+        const { data: holds, error: holdErr } = await supabase
+          .from('cart_holds')
+          .select('class_id,expires_at')
+          .eq('token', token)
+          .gt('expires_at', new Date().toISOString());
+        if (!holdErr && holds) {
+          for (const h of holds) {
+            const c = computed.find((x) => x.id === h.class_id);
+            if (!c) continue;
+            c.held_by_me = true;
+            c.hold_seconds_left = Math.max(0, Math.round((new Date(h.expires_at).getTime() - Date.now()) / 1000));
+            c.spots_left = Math.min(c.max_participants, c.spots_left + 1);
+          }
+        }
+      }
       // Public: hide classes whose end date has passed. Classes that are not
       // released yet ARE returned (the app shows them greyed out until the
       // release time); the server still refuses registrations before then.

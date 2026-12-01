@@ -388,7 +388,7 @@ function classBlock(cls) {
         ${new Date(cls.starts_at).toLocaleString(getLang() === 'en' ? 'en-GB' : 'da-DK')}
       </div>
       <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
-        ${!cls.is_expired
+        ${!cls.is_past
           ? (cls.is_open
               ? `<button class="btn btn-secondary" id="close-${cls.id}">${t('close_manually_btn')}</button>`
               : `<button class="btn btn-secondary" id="open-${cls.id}">${t('reopen_btn')}</button>`)
@@ -397,7 +397,7 @@ function classBlock(cls) {
         <button class="btn btn-secondary" id="pdf-${cls.id}">${t('download_pdf_btn')}</button>
         <button class="btn btn-secondary" id="addpart-${cls.id}">${t('add_participant_btn')}</button>
         <button class="btn btn-secondary" id="copy-${cls.id}">${t('copy_class_btn')}</button>
-        <button class="btn btn-secondary" id="edit-${cls.id}">${t('edit_class_btn')}</button>
+        ${!cls.is_past ? `<button class="btn btn-secondary" id="edit-${cls.id}">${t('edit_class_btn')}</button>` : ''}
         <button class="btn btn-secondary btn-danger" id="delete-${cls.id}">${t('delete_class_btn')}</button>
       </div>
       <div id="rosterBox-${cls.id}"></div>
