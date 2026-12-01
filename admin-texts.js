@@ -17,7 +17,11 @@
     loadFailed: L('Kunne ikke indlæse teksterne.', 'Could not load the texts.'),
     termsWarn: L('Handelsbetingelserne er juridiske. Når du gemmer en ændring her, opdateres datoen "Sidst opdateret" på siden automatisk. Skriv et tomt felt for at gendanne standardteksten. Tomme linjer laver nyt afsnit.', 'The terms are legal text. When you save a change here, the "Last updated" date on the page is updated automatically. Clear a field to restore the default text. Blank lines make a new paragraph.'),
     emailNote: L('Mailene sendes kun på dansk. Teksten sættes ind nederst i bekræftelsesmailen, lige over kvitteringsoplysningerne.', 'Emails are only sent in Danish. The text is placed at the bottom of the confirmation email, just above the receipt details.'),
-    contactNote: L('Når du har skrevet et Messenger-link, vises det nederst på siden i stedet for e-mail og telefon. Står feltet tomt, vises e-mail og telefon som før. Linket skal starte med https://.', 'Once you enter a Messenger link, it is shown at the bottom of the page instead of email and phone. If the field is empty, email and phone are shown as before. The link must start with https://.'),
+    contactNote: L('Vælg hvad der vises nederst på siden. Kun de felter, du udfylder, vises. Er alle felter tomme, vises firmaets e-mail og telefon som før. Messenger-linket skal starte med https://.', 'Choose what is shown at the bottom of the page. Only the fields you fill in are shown. If all fields are empty, the company email and phone are shown as before. The Messenger link must start with https://.'),
+    clear: L('Ryd feltet', 'Clear field'),
+    invalid_link: L('Linket skal starte med https://', 'The link must start with https://'),
+    invalid_email: L('E-mailadressen ser ikke rigtig ud.', 'The email address does not look right.'),
+    invalid_phone: L('Telefonnummeret må kun indeholde tal, mellemrum og +.', 'The phone number may only contain digits, spaces and +.'),
     sellerNote: L('Punkt 1 (Sælger) kan ikke rettes her, fordi det kommer fra firmaoplysningerne.', 'Section 1 (Seller) cannot be edited here because it comes from the company details.'),
   };
   const lang = () => (typeof getLang === 'function' && getLang() === 'en') ? 'en' : 'da';
@@ -41,8 +45,10 @@
       { key: 'inapp_android', label: L('Vejledning til Android', 'Instructions for Android'), multi: true },
     ] },
     { id: 'contact', title: L('Kontakt nederst på siden', 'Contact at the bottom of the page'), note: 'contactNote', fields: [
-      { key: 'messenger_url', label: L('Link til jeres Messenger, fx https://m.me/jeressidenavn', 'Link to your Messenger, e.g. https://m.me/yourpagename'), langs: ['da'], def: { da: '' } },
-      { key: 'footer_messenger_text', label: L('Teksten på linket', 'Text of the link') },
+      { key: 'messenger_url', label: L('Link til jeres Messenger, fx https://m.me/jeressidenavn', 'Link to your Messenger, e.g. https://m.me/yourpagename'), langs: ['da'], plain: true, def: { da: '' } },
+      { key: 'footer_messenger_text', label: L('Teksten på Messenger-linket', 'Text of the Messenger link') },
+      { key: 'contact_email', label: L('E-mail (vises kun, hvis den er udfyldt)', 'Email (only shown if filled in)'), langs: ['da'], plain: true, def: { da: '' } },
+      { key: 'contact_phone', label: L('Telefonnummer (vises kun, hvis det er udfyldt)', 'Phone number (only shown if filled in)'), langs: ['da'], plain: true, def: { da: '' } },
     ] },
     { id: 'terms', title: L('Handelsbetingelser', 'Terms and conditions'), warn: 'termsWarn', note: 'sellerNote', fields: [] },
     { id: 'email', title: L('Bekræftelsesmail', 'Confirmation email'), note: 'emailNote', daOnly: true, fields: [
@@ -135,9 +141,9 @@
                 const val = id != null ? id : effective(lg, f.key);
                 const rows = f.tall ? Math.min(14, Math.max(4, Math.ceil(val.length / 55) + 1)) : (f.multi ? 3 : 1);
                 return `<div class="txt-col">
-                  <label class="txt-lang">${esc(UI[lg][lang()])}</label>
+                  ${f.plain ? '' : `<label class="txt-lang">${esc(UI[lg][lang()])}</label>`}
                   <textarea data-key="${f.key}" data-lang="${lg}" rows="${rows}">${esc(val)}</textarea>
-                  <button type="button" class="txt-restore" data-key="${f.key}" data-lang="${lg}">${esc(u('restore'))}</button>
+                  <button type="button" class="txt-restore" data-key="${f.key}" data-lang="${lg}">${esc(f.plain ? u('clear') : u('restore'))}</button>
                 </div>`;
               }).join('')}
             </div>
@@ -183,13 +189,13 @@
     try {
       const res = await fetch('/api/texts', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ items }) });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || res.status);
+      if (!res.ok) { const err = new Error(data.error || res.status); err.code = data.code; throw err; }
       await loadOverrides();
       render();
       snapshotInitial();
       msg.textContent = u('saved');
     } catch (e) {
-      msg.textContent = `${u('failed')}: ${e.message}`;
+      msg.textContent = UI[e.code] ? u(e.code) : `${u('failed')}: ${e.message}`;
     }
     msg.hidden = false;
     btn.disabled = false; btn.textContent = u('save');

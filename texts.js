@@ -10,11 +10,15 @@
     // Link to the company's Messenger (shown in the footer instead of e-mail/phone).
     var link = data.texts.da && data.texts.da.messenger_url;
     window.SITE_MESSENGER_URL = (typeof link === 'string' && /^https:\/\//i.test(link.trim())) ? link.trim() : '';
+    var mail = data.texts.da && data.texts.da.contact_email;
+    var phone = data.texts.da && data.texts.da.contact_phone;
+    window.SITE_CONTACT_EMAIL = (typeof mail === 'string' && /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(mail.trim())) ? mail.trim() : '';
+    window.SITE_CONTACT_PHONE = (typeof phone === 'string' && /^\+?\d[\d\s().-]{3,29}$/.test(phone.trim())) ? phone.trim() : '';
     if (typeof TRANSLATIONS === 'undefined') return;
     ['da', 'en'].forEach(function (lang) {
       var set = data.texts[lang] || {};
       Object.keys(set).forEach(function (key) {
-        if (key.indexOf('terms_') === 0 || key.indexOf('email_') === 0 || key === 'messenger_url') return;
+        if (key.indexOf('terms_') === 0 || key.indexOf('email_') === 0 || key === 'messenger_url' || key.indexOf('contact_') === 0) return;
         if (TRANSLATIONS[lang] && typeof set[key] === 'string' && set[key].trim()) TRANSLATIONS[lang][key] = set[key];
       });
     });
