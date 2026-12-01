@@ -16,7 +16,7 @@
     loading: L('Indlæser tekster…', 'Loading texts…'),
     loadFailed: L('Kunne ikke indlæse teksterne.', 'Could not load the texts.'),
     termsWarn: L('Handelsbetingelserne er juridiske. Når du gemmer en ændring her, opdateres datoen "Sidst opdateret" på siden automatisk. Skriv et tomt felt for at gendanne standardteksten. Tomme linjer laver nyt afsnit.', 'The terms are legal text. When you save a change here, the "Last updated" date on the page is updated automatically. Clear a field to restore the default text. Blank lines make a new paragraph.'),
-    emailNote: L('Mailene sendes kun på dansk. Teksten sættes ind nederst i bekræftelsesmailen, lige over kvitteringsoplysningerne.', 'Emails are only sent in Danish. The text is placed at the bottom of the confirmation email, just above the receipt details.'),
+    emailNote: L('Mailene sendes kun på dansk. Teksten sættes ind nederst i bekræftelsesmailen, lige over kvitteringsoplysningerne. Svar-adressen gælder alle mails fra siden; står den tom, bruges den faste adresse.', 'Emails are only sent in Danish. The text is placed at the bottom of the confirmation email, just above the receipt details. The reply address applies to all emails from the site; if empty, the fixed address is used.'),
     contactNote: L('Vælg hvad der vises nederst på siden. Kun de felter, du udfylder, vises. Er alle felter tomme, vises firmaets e-mail og telefon som før. Messenger-linket skal starte med https://.', 'Choose what is shown at the bottom of the page. Only the fields you fill in are shown. If all fields are empty, the company email and phone are shown as before. The Messenger link must start with https://.'),
     clear: L('Ryd feltet', 'Clear field'),
     invalid_link: L('Linket skal starte med https://', 'The link must start with https://'),
@@ -52,6 +52,7 @@
     ] },
     { id: 'terms', title: L('Handelsbetingelser', 'Terms and conditions'), warn: 'termsWarn', note: 'sellerNote', fields: [] },
     { id: 'email', title: L('Bekræftelsesmail', 'Confirmation email'), note: 'emailNote', daOnly: true, fields: [
+      { key: 'email_reply_to', label: L('Svar-adresse: hvor kundens svar på mails lander (kvitteringer og nyhedsbreve)', 'Reply address: where customers\' replies go (receipts and newsletters)'), langs: ['da'], plain: true, def: { da: '' } },
       { key: 'email_extra', label: L('Ekstra besked (valgfri), fx "Husk godbidder og drikkevand"', 'Extra message (optional), e.g. "Remember treats and water"'), multi: true, def: { da: '' } },
       { key: 'email_closing', label: L('Afslutning', 'Closing line'), multi: true, def: { da: 'Vi glæder os til at se jer!' } },
     ] },

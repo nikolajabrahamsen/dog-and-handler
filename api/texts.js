@@ -45,7 +45,7 @@ module.exports = async function handler(req, res) {
       if (!isAllowed(key, lang)) return res.status(400).json({ error: `Not editable: ${key}/${lang}` });
       if (value.length > MAX_LENGTH) return res.status(400).json({ error: 'Text is too long' });
       if (value.trim() !== '' && !isValidValue(key, value)) {
-        const code = key === 'contact_email' ? 'invalid_email' : key === 'contact_phone' ? 'invalid_phone' : 'invalid_link';
+        const code = (key === 'contact_email' || key === 'email_reply_to') ? 'invalid_email' : key === 'contact_phone' ? 'invalid_phone' : 'invalid_link';
         return res.status(400).json({ error: 'Invalid value for ' + key, code });
       }
       if (value.trim() === '') deletes.push({ key, lang });
