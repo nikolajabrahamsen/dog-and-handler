@@ -165,7 +165,7 @@
         ${g.note ? `<p class="txt-note">${esc(u(g.note))}</p>` : ''}
         ${fields.map((f) => `
           <div class="txt-field">
-            ${f.check ? `<label class="txt-check"><input type="checkbox" data-key="${f.key}" data-lang="da"${checkedState(f) ? ' checked' : ''}> ${esc(f.label[lang()])}</label>` : `
+            ${f.check ? `<label class="txt-check" style="display:flex;align-items:center;gap:12px;margin:0;padding:8px 0;cursor:pointer;font-size:15px;color:var(--bone)"><input type="checkbox" style="width:20px;height:20px;flex:none;margin:0;padding:0;accent-color:var(--brass-bright)" data-key="${f.key}" data-lang="da"${checkedState(f) ? ' checked' : ''}> ${esc(f.label[lang()])}</label>` : `
             <div class="txt-label">${esc(f.label[lang()])}</div>
             <div class="txt-cols${(f.langs || groupLangs).length === 1 ? ' one' : ''}">
               ${(f.langs || groupLangs).map((lg) => {
