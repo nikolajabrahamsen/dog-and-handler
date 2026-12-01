@@ -19,6 +19,9 @@
     emailNote: L('Mailene sendes kun på dansk. Teksten sættes ind nederst i bekræftelsesmailen, lige over kvitteringsoplysningerne. Svar-adressen gælder alle mails fra siden; står den tom, bruges den faste adresse.', 'Emails are only sent in Danish. The text is placed at the bottom of the confirmation email, just above the receipt details. The reply address applies to all emails from the site; if empty, the fixed address is used.'),
     contactNote: L('Vælg hvad der vises nederst på siden. Kun de felter, du udfylder, vises. Er alle felter tomme, vises firmaets e-mail og telefon som før. Messenger-linket skal starte med https://.', 'Choose what is shown at the bottom of the page. Only the fields you fill in are shown. If all fields are empty, the company email and phone are shown as before. The Messenger link must start with https://.'),
     clear: L('Ryd feltet', 'Clear field'),
+    invalid_cvr: L('CVR-nummer skal være 8 cifre.', 'The CVR number must be 8 digits.'),
+    invalid_text: L('Feltet indeholder ugyldige tegn eller er for langt.', 'The field contains invalid characters or is too long.'),
+    companyNote: L('Bruges nederst på siden, i handelsbetingelserne og på kvitteringer og bekræftelsesmails. Står et felt på det, der er sat op fra start, bruges det. Ret kun, hvis oplysningerne ændrer sig.', 'Used at the bottom of the page, in the terms and on receipts and confirmation emails. A field left at the value it started with keeps using that. Only change these if the details change.'),
     invalid_link: L('Linket skal starte med https://', 'The link must start with https://'),
     invalid_email: L('E-mailadressen ser ikke rigtig ud.', 'The email address does not look right.'),
     invalid_phone: L('Telefonnummeret må kun indeholde tal, mellemrum og +.', 'The phone number may only contain digits, spaces and +.'),
@@ -43,6 +46,14 @@
       { key: 'inapp_text', label: L('Forklaring', 'Explanation'), multi: true },
       { key: 'inapp_ios', label: L('Vejledning til iPhone', 'Instructions for iPhone'), multi: true },
       { key: 'inapp_android', label: L('Vejledning til Android', 'Instructions for Android'), multi: true },
+    ] },
+    { id: 'company', title: L('Firmaoplysninger', 'Company details'), note: 'companyNote', daOnly: true, fields: [
+      { key: 'company_brand', label: L('Navn på hundeskolen', 'Brand name'), langs: ['da'], plain: true, companyProp: 'brand' },
+      { key: 'company_legal_name', label: L('Firmanavn', 'Company name'), langs: ['da'], plain: true, companyProp: 'legalName' },
+      { key: 'company_cvr', label: L('CVR-nummer', 'CVR number'), langs: ['da'], plain: true, companyProp: 'cvr' },
+      { key: 'company_address', label: L('Adresse', 'Address'), langs: ['da'], plain: true, companyProp: 'address' },
+      { key: 'company_email', label: L('E-mail (vilkår og kvitteringer)', 'Email (terms and receipts)'), langs: ['da'], plain: true, companyProp: 'email' },
+      { key: 'company_phone', label: L('Telefon (vilkår og kvitteringer)', 'Phone (terms and receipts)'), langs: ['da'], plain: true, companyProp: 'phone' },
     ] },
     { id: 'contact', title: L('Kontakt nederst på siden', 'Contact at the bottom of the page'), note: 'contactNote', fields: [
       { key: 'messenger_url', label: L('Link til jeres Messenger, fx https://m.me/jeressidenavn', 'Link to your Messenger, e.g. https://m.me/yourpagename'), langs: ['da'], plain: true, def: { da: '' } },
@@ -96,6 +107,7 @@
   function loadUiDefaults() {
     GROUPS.forEach((g) => g.fields.forEach((f) => {
       ['da', 'en'].forEach((lg) => {
+        if (f.companyProp) { defaults[lg][f.key] = lg === 'da' ? ((window.COMPANY || {})[f.companyProp] || '') : ''; return; }
         if (f.def) { defaults[lg][f.key] = f.def[lg] || ''; return; }
         const base = (typeof TRANSLATIONS !== 'undefined' && TRANSLATIONS[lg]) ? TRANSLATIONS[lg][f.key] : '';
         defaults[lg][f.key] = base || '';
@@ -144,7 +156,7 @@
                 return `<div class="txt-col">
                   ${f.plain ? '' : `<label class="txt-lang">${esc(UI[lg][lang()])}</label>`}
                   <textarea data-key="${f.key}" data-lang="${lg}" rows="${rows}">${esc(val)}</textarea>
-                  <button type="button" class="txt-restore" data-key="${f.key}" data-lang="${lg}">${esc(f.plain ? u('clear') : u('restore'))}</button>
+                  <button type="button" class="txt-restore" data-key="${f.key}" data-lang="${lg}">${esc(f.plain && !f.companyProp ? u('clear') : u('restore'))}</button>
                 </div>`;
               }).join('')}
             </div>
@@ -208,6 +220,7 @@
     host.textContent = u('loading');
     try {
       if (!(await waitForLogin())) return;
+      if (!window.COMPANY) await loadScript('/company-config.js');
       loadUiDefaults();
       await Promise.all([loadTermsDefaults(), loadOverrides()]);
       render();

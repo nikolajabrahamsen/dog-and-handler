@@ -2,7 +2,7 @@
 (function () {
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
   function render() {
-    const c = window.COMPANY || {};
+    const c = Object.assign({}, window.COMPANY || {}, window.COMPANY_OVERRIDE || {});
     document.querySelectorAll('[data-company]').forEach((el) => {
       el.textContent = c[el.getAttribute('data-company')] || '';
     });

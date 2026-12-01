@@ -14,11 +14,19 @@
     var phone = data.texts.da && data.texts.da.contact_phone;
     window.SITE_CONTACT_EMAIL = (typeof mail === 'string' && /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(mail.trim())) ? mail.trim() : '';
     window.SITE_CONTACT_PHONE = (typeof phone === 'string' && /^\+?\d[\d\s().-]{3,29}$/.test(phone.trim())) ? phone.trim() : '';
+    // Company details edited in admin replace the ones in company-config.js.
+    var CMAP = { company_brand: 'brand', company_legal_name: 'legalName', company_cvr: 'cvr', company_address: 'address', company_email: 'email', company_phone: 'phone' };
+    // (company-config.js loads after this file, so the edits are kept apart and merged when drawing.)
+    window.COMPANY_OVERRIDE = {};
+    Object.keys(CMAP).forEach(function (k) {
+      var v = data.texts.da && data.texts.da[k];
+      if (typeof v === 'string' && v.trim()) window.COMPANY_OVERRIDE[CMAP[k]] = v.trim();
+    });
     if (typeof TRANSLATIONS === 'undefined') return;
     ['da', 'en'].forEach(function (lang) {
       var set = data.texts[lang] || {};
       Object.keys(set).forEach(function (key) {
-        if (key.indexOf('terms_') === 0 || key.indexOf('email_') === 0 || key === 'messenger_url' || key.indexOf('contact_') === 0) return;
+        if (key.indexOf('terms_') === 0 || key.indexOf('email_') === 0 || key === 'messenger_url' || key.indexOf('contact_') === 0 || key.indexOf('company_') === 0) return;
         if (TRANSLATIONS[lang] && typeof set[key] === 'string' && set[key].trim()) TRANSLATIONS[lang][key] = set[key];
       });
     });

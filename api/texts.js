@@ -1,6 +1,6 @@
 const { supabase } = require('../lib/supabase');
 const { requireAdmin } = require('../lib/http');
-const { EMAIL_KEYS, LINK_KEYS, MAX_LENGTH, isAllowed, isValidValue } = require('../lib/siteTextKeys');
+const { EMAIL_KEYS, LINK_KEYS, errorCode, MAX_LENGTH, isAllowed, isValidValue } = require('../lib/siteTextKeys');
 const { clearEmailTextCache } = require('../lib/siteTexts');
 
 // GET  /api/texts  -> the edited texts (public; the email texts only for admins)
@@ -45,11 +45,10 @@ module.exports = async function handler(req, res) {
       if (!isAllowed(key, lang)) return res.status(400).json({ error: `Not editable: ${key}/${lang}` });
       if (value.length > MAX_LENGTH) return res.status(400).json({ error: 'Text is too long' });
       if (value.trim() !== '' && !isValidValue(key, value)) {
-        const code = (key === 'contact_email' || key === 'email_reply_to') ? 'invalid_email' : key === 'contact_phone' ? 'invalid_phone' : 'invalid_link';
-        return res.status(400).json({ error: 'Invalid value for ' + key, code });
+        return res.status(400).json({ error: 'Invalid value for ' + key, code: errorCode(key) });
       }
       if (value.trim() === '') deletes.push({ key, lang });
-      else upserts.push({ key, lang, value: LINK_KEYS.includes(key) ? value.trim() : value, updated_at: new Date().toISOString() });
+      else upserts.push({ key, lang, value: LINK_KEYS.includes(key) ? (key === 'company_cvr' ? value.replace(/\s/g, '') : value.trim()) : value, updated_at: new Date().toISOString() });
     }
 
     if (upserts.length) {
