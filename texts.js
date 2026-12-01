@@ -10,12 +10,18 @@
     // Link to the company's Messenger (shown in the footer instead of e-mail/phone).
     var link = data.texts.da && data.texts.da.messenger_url;
     window.SITE_MESSENGER_URL = (typeof link === 'string' && /^https:\/\//i.test(link.trim())) ? link.trim() : '';
-    var mail = data.texts.da && data.texts.da.contact_email;
-    var phone = data.texts.da && data.texts.da.contact_phone;
-    window.SITE_CONTACT_EMAIL = (typeof mail === 'string' && /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(mail.trim())) ? mail.trim() : '';
-    window.SITE_CONTACT_PHONE = (typeof phone === 'string' && /^\+?\d[\d\s().-]{3,29}$/.test(phone.trim())) ? phone.trim() : '';
     // Company details edited in admin replace the ones in company-config.js.
     var CMAP = { company_brand: 'brand', company_legal_name: 'legalName', company_cvr: 'cvr', company_address: 'address', company_email: 'email', company_phone: 'phone' };
+    // Which parts of the company block the admin has ticked for the footer.
+    // E-mail and phone default to hidden when a Messenger link is set (as before).
+    var SHOW = {};
+    var hasMessenger = !!window.SITE_MESSENGER_URL;
+    [['brand', true], ['legal_name', true], ['cvr', true], ['address', true], ['messenger', true], ['email', !hasMessenger], ['phone', !hasMessenger]].forEach(function (p) {
+      var v = data.texts.da && data.texts.da['footer_show_' + p[0]];
+      v = (typeof v === 'string') ? v.trim() : '';
+      SHOW[p[0]] = v === '1' ? true : (v === '0' ? false : p[1]);
+    });
+    window.SITE_FOOTER_SHOW = SHOW;
     // (company-config.js loads after this file, so the edits are kept apart and merged when drawing.)
     window.COMPANY_OVERRIDE = {};
     Object.keys(CMAP).forEach(function (k) {
@@ -26,7 +32,7 @@
     ['da', 'en'].forEach(function (lang) {
       var set = data.texts[lang] || {};
       Object.keys(set).forEach(function (key) {
-        if (key.indexOf('terms_') === 0 || key.indexOf('email_') === 0 || key === 'messenger_url' || key.indexOf('contact_') === 0 || key.indexOf('company_') === 0) return;
+        if (key.indexOf('terms_') === 0 || key.indexOf('email_') === 0 || key === 'messenger_url' || key.indexOf('company_') === 0 || key.indexOf('footer_show_') === 0) return;
         if (TRANSLATIONS[lang] && typeof set[key] === 'string' && set[key].trim()) TRANSLATIONS[lang][key] = set[key];
       });
     });

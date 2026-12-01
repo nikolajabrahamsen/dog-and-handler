@@ -17,11 +17,12 @@
     loadFailed: L('Kunne ikke indlæse teksterne.', 'Could not load the texts.'),
     termsWarn: L('Handelsbetingelserne er juridiske. Når du gemmer en ændring her, opdateres datoen "Sidst opdateret" på siden automatisk. Skriv et tomt felt for at gendanne standardteksten. Tomme linjer laver nyt afsnit.', 'The terms are legal text. When you save a change here, the "Last updated" date on the page is updated automatically. Clear a field to restore the default text. Blank lines make a new paragraph.'),
     emailNote: L('Mailene sendes kun på dansk. Teksten sættes ind nederst i bekræftelsesmailen, lige over kvitteringsoplysningerne. Svar-adressen gælder alle mails fra siden; står den tom, bruges den faste adresse.', 'Emails are only sent in Danish. The text is placed at the bottom of the confirmation email, just above the receipt details. The reply address applies to all emails from the site; if empty, the fixed address is used.'),
-    contactNote: L('Vælg hvad der vises nederst på siden. Kun de felter, du udfylder, vises. Er alle felter tomme, vises firmaets e-mail og telefon som før. Messenger-linket skal starte med https://.', 'Choose what is shown at the bottom of the page. Only the fields you fill in are shown. If all fields are empty, the company email and phone are shown as before. The Messenger link must start with https://.'),
+    contactNote: L('Sæt flueben ved de firmaoplysninger fra "Firmaoplysninger", der skal stå nederst på siden. Oplysningerne rettes kun ét sted, og mails og vilkår bruger dem uanset flueben.', 'Tick the company details from "Company details" that should appear at the bottom of the page. Details are edited in one place only, and emails and terms use them whatever is ticked.'),
     clear: L('Ryd feltet', 'Clear field'),
     invalid_cvr: L('CVR-nummer skal være 8 cifre.', 'The CVR number must be 8 digits.'),
     invalid_text: L('Feltet indeholder ugyldige tegn eller er for langt.', 'The field contains invalid characters or is too long.'),
-    companyNote: L('Bruges nederst på siden, i handelsbetingelserne og på kvitteringer og bekræftelsesmails. Står et felt på det, der er sat op fra start, bruges det. Ret kun, hvis oplysningerne ændrer sig.', 'Used at the bottom of the page, in the terms and on receipts and confirmation emails. A field left at the value it started with keeps using that. Only change these if the details change.'),
+    companyNote: L('Bruges i handelsbetingelserne og på kvitteringer og bekræftelsesmails, og felterne kan ikke stå tomme. Hvad der vises nederst på siden, vælges under "Vis nederst på siden". Ret kun, hvis oplysningerne ændrer sig.', 'Used in the terms and on receipts and confirmation emails; these fields cannot be left empty. What is shown at the bottom of the page is chosen under "Shown at the bottom of the page". Only change these if the details change.'),
+    showHeading: L('Vis i bunden af siden', 'Show at the bottom of the page'),
     invalid_link: L('Linket skal starte med https://', 'The link must start with https://'),
     invalid_email: L('E-mailadressen ser ikke rigtig ud.', 'The email address does not look right.'),
     invalid_phone: L('Telefonnummeret må kun indeholde tal, mellemrum og +.', 'The phone number may only contain digits, spaces and +.'),
@@ -54,12 +55,17 @@
       { key: 'company_address', label: L('Adresse', 'Address'), langs: ['da'], plain: true, companyProp: 'address' },
       { key: 'company_email', label: L('E-mail (vilkår og kvitteringer)', 'Email (terms and receipts)'), langs: ['da'], plain: true, companyProp: 'email' },
       { key: 'company_phone', label: L('Telefon (vilkår og kvitteringer)', 'Phone (terms and receipts)'), langs: ['da'], plain: true, companyProp: 'phone' },
+      { key: 'messenger_url', label: L('Link til jeres Messenger, fx https://m.me/jeressidenavn (valgfrit)', 'Link to your Messenger, e.g. https://m.me/yourpagename (optional)'), langs: ['da'], plain: true, def: { da: '' } },
+      { key: 'footer_messenger_text', label: L('Teksten på Messenger-linket', 'Text of the Messenger link'), langs: ['da', 'en'] },
     ] },
-    { id: 'contact', title: L('Kontakt nederst på siden', 'Contact at the bottom of the page'), note: 'contactNote', fields: [
-      { key: 'messenger_url', label: L('Link til jeres Messenger, fx https://m.me/jeressidenavn', 'Link to your Messenger, e.g. https://m.me/yourpagename'), langs: ['da'], plain: true, def: { da: '' } },
-      { key: 'footer_messenger_text', label: L('Teksten på Messenger-linket', 'Text of the Messenger link') },
-      { key: 'contact_email', label: L('E-mail (vises kun, hvis den er udfyldt)', 'Email (only shown if filled in)'), langs: ['da'], plain: true, def: { da: '' } },
-      { key: 'contact_phone', label: L('Telefonnummer (vises kun, hvis det er udfyldt)', 'Phone number (only shown if filled in)'), langs: ['da'], plain: true, def: { da: '' } },
+    { id: 'contact', title: L('Vis nederst på siden', 'Shown at the bottom of the page'), note: 'contactNote', daOnly: true, fields: [
+      { key: 'footer_show_brand', label: L('Navn på hundeskolen', 'Brand name'), check: true, on: true },
+      { key: 'footer_show_legal_name', label: L('Firmanavn', 'Company name'), check: true, on: true },
+      { key: 'footer_show_cvr', label: L('CVR-nummer', 'CVR number'), check: true, on: true },
+      { key: 'footer_show_address', label: L('Adresse', 'Address'), check: true, on: true },
+      { key: 'footer_show_messenger', label: L('Messenger-link', 'Messenger link'), check: true, on: true },
+      { key: 'footer_show_email', label: L('E-mail', 'Email'), check: true, on: 'noMessenger' },
+      { key: 'footer_show_phone', label: L('Telefon', 'Phone'), check: true, on: 'noMessenger' },
     ] },
     { id: 'terms', title: L('Handelsbetingelser', 'Terms and conditions'), warn: 'termsWarn', note: 'sellerNote', fields: [] },
     { id: 'email', title: L('Bekræftelsesmail', 'Confirmation email'), note: 'emailNote', daOnly: true, fields: [
@@ -126,6 +132,16 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); }
   const effective = (lg, key) => (overrides[lg][key] != null && overrides[lg][key].trim() ? overrides[lg][key] : (defaults[lg][key] || ''));
 
+  // Default of a footer tick box: e-mail and phone are off when a Messenger link is saved.
+  function checkDefault(f) { return f.on === 'noMessenger' ? !(overrides.da.messenger_url || '').trim() : true; }
+  function checkedState(f) {
+    const t = typed0['da|' + f.key];
+    if (t != null) return t === '1';
+    const o = (overrides.da[f.key] || '').trim();
+    return o === '1' ? true : o === '0' ? false : checkDefault(f);
+  }
+  let typed0 = {};
+
   function render() {
     const host = document.getElementById('textsBody');
     if (!host) return;
@@ -137,6 +153,8 @@
     // keep what the user typed if we re-render (language switch)
     const typed = {};
     host.querySelectorAll('textarea[data-key]').forEach((ta) => { typed[ta.dataset.lang + '|' + ta.dataset.key] = ta.value; });
+    host.querySelectorAll('input[type=checkbox][data-key]').forEach((cb) => { typed['da|' + cb.dataset.key] = cb.checked ? '1' : '0'; });
+    typed0 = typed;
 
     host.innerHTML = GROUPS.map((g) => {
       const fields = g.id === 'terms' ? termsFields() : g.fields;
@@ -147,6 +165,7 @@
         ${g.note ? `<p class="txt-note">${esc(u(g.note))}</p>` : ''}
         ${fields.map((f) => `
           <div class="txt-field">
+            ${f.check ? `<label class="txt-check"><input type="checkbox" data-key="${f.key}" data-lang="da"${checkedState(f) ? ' checked' : ''}> ${esc(f.label[lang()])}</label>` : `
             <div class="txt-label">${esc(f.label[lang()])}</div>
             <div class="txt-cols${(f.langs || groupLangs).length === 1 ? ' one' : ''}">
               ${(f.langs || groupLangs).map((lg) => {
@@ -159,7 +178,7 @@
                   <button type="button" class="txt-restore" data-key="${f.key}" data-lang="${lg}">${esc(f.plain && !f.companyProp ? u('clear') : u('restore'))}</button>
                 </div>`;
               }).join('')}
-            </div>
+            </div>`}
           </div>`).join('')}
       </details>`;
     }).join('');
@@ -173,6 +192,7 @@
   function snapshotInitial() {
     initial = { da: {}, en: {} };
     document.querySelectorAll('#textsBody textarea[data-key]').forEach((ta) => { initial[ta.dataset.lang][ta.dataset.key] = ta.value; });
+    document.querySelectorAll('#textsBody input[type=checkbox][data-key]').forEach((cb) => { initial.da[cb.dataset.key] = cb.checked ? '1' : '0'; });
   }
 
   async function waitForLogin() {
@@ -196,6 +216,12 @@
       if (val === initial[lg][key]) return; // unchanged
       const isDefault = val.trim() === '' || val.trim() === (defaults[lg][key] || '').trim();
       items.push({ key, lang: lg, value: isDefault ? '' : val });
+    });
+    document.querySelectorAll('#textsBody input[type=checkbox][data-key]').forEach((cb) => {
+      const val = cb.checked ? '1' : '0';
+      if (val === initial.da[cb.dataset.key]) return;
+      const f = GROUPS.flatMap((g) => g.fields).find((x) => x.key === cb.dataset.key);
+      items.push({ key: cb.dataset.key, lang: 'da', value: cb.checked === checkDefault(f) ? '' : (cb.checked ? '1' : '0') });
     });
     if (!items.length) { msg.textContent = u('nothing'); msg.hidden = false; return; }
     btn.disabled = true; btn.textContent = u('saving'); msg.hidden = true;
