@@ -155,7 +155,7 @@
                 const rows = f.tall ? Math.min(14, Math.max(4, Math.ceil(val.length / 55) + 1)) : (f.multi ? 3 : 1);
                 return `<div class="txt-col">
                   ${f.plain ? '' : `<label class="txt-lang">${esc(UI[lg][lang()])}</label>`}
-                  <textarea data-key="${f.key}" data-lang="${lg}" rows="${rows}">${esc(val)}</textarea>
+                  <textarea data-key="${f.key}" data-lang="${lg}" rows="${rows}" autocomplete="off" spellcheck="false" data-lpignore="true">${esc(val)}</textarea>
                   <button type="button" class="txt-restore" data-key="${f.key}" data-lang="${lg}">${esc(f.plain && !f.companyProp ? u('clear') : u('restore'))}</button>
                 </div>`;
               }).join('')}
